@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BigQuery Pulse - Release Notes Dashboard</title>
+  
+  <!-- Modern Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+  <!-- Background Glows -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-area">
+        <div class="logo-icon">
+          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+            <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="url(#blue-grad)" />
+            <path d="M2 17L12 22L22 17M2 12L12 17L22 12" stroke="url(#cyan-grad)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="blue-grad" x1="2" y1="2" x2="22" y2="12" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#3B82F6" />
+                <stop offset="1" stop-color="#1D4ED8" />
+              </linearGradient>
+              <linearGradient id="cyan-grad" x1="2" y1="12" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#06B6D4" />
+                <stop offset="1" stop-color="#0891B2" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>BigQuery Pulse</h1>
+          <p>Real-time analytics and release notes tracking</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <span id="last-updated-text" class="last-updated">Last updated: Never</span>
+        <button id="refresh-btn" class="btn btn-primary btn-refresh" aria-label="Refresh Release Notes">
+          <svg class="spinner-svg hidden" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+          </svg>
+          <svg class="refresh-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2005/svg">
+            <path d="M4 4V9H9M20 20V15H15M20 9A9 9 0 005.64 5.64L4 9M4 15A9 9 0 0018.36 18.36L20 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="dashboard-layout">
+      <!-- Sidebar Filters -->
+      <aside class="dashboard-sidebar">
+        
+        <!-- Search Widget -->
+        <div class="widget search-widget">
+          <h3>Search Notes</h3>
+          <div class="search-input-wrapper">
+            <input type="text" id="search-input" placeholder="Filter by keyword (e.g. Gemini, SQL)..." autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Filter Categories Widget -->
+        <div class="widget categories-widget">
+          <h3>Filter Categories</h3>
+          <div id="category-filters-container" class="filter-pills">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Stats Overview Widget -->
+        <div class="widget stats-widget">
+          <h3>Activity Snapshot</h3>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-num" id="stat-total">0</span>
+              <span class="stat-label">Total Updates</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-num color-feature" id="stat-features">0</span>
+              <span class="stat-label">Features</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-num color-issue" id="stat-issues">0</span>
+              <span class="stat-label">Issues / Fixes</span>
+            </div>
+          </div>
+        </div>
+
+      </aside>
+
+      <!-- Main Contents Area -->
+      <main class="dashboard-main">
+        <!-- Error Alert -->
+        <div id="error-banner" class="alert alert-danger hidden">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="8" x2="12" y2="12"></line>
+            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+          </svg>
+          <span id="error-message">Failed to load release notes. Please try again.</span>
+        </div>
+
+        <!-- Feed Container -->
+        <div id="notes-container" class="notes-feed">
+          <!-- Loading skeleton will be displayed here initially -->
+          <div class="skeleton-card">
+            <div class="skeleton-header">
+              <div class="skeleton-date"></div>
+              <div class="skeleton-badge"></div>
+            </div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-header">
+              <div class="skeleton-date"></div>
+              <div class="skeleton-badge"></div>
+            </div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line short"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+  </div>
+
+  <!-- Tweet Composer Modal Dialog -->
+  <dialog id="tweet-dialog" closedby="any" aria-labelledby="dialog-title" class="tweet-dialog">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <h2 id="dialog-title">Prepare Tweet</h2>
+        <button class="btn-close-dialog" id="close-dialog-btn" aria-label="Close dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="dialog-body">
+        <div class="field-group">
+          <label for="tweet-textarea">Compose your message:</label>
+          <textarea id="tweet-textarea" rows="5" maxlength="280"></textarea>
+          <div class="textarea-footer">
+            <span class="char-limit-indicator" id="char-counter">0 / 280</span>
+          </div>
+        </div>
+
+        <div class="tweet-preview-card">
+          <div class="preview-label">Live Preview</div>
+          <div class="preview-box">
+            <div class="preview-header">
+              <div class="preview-avatar">B</div>
+              <div class="preview-user">
+                <span class="user-display">BigQuery Pulse User</span>
+                <span class="user-handle">@bq_pulse</span>
+              </div>
+            </div>
+            <div class="preview-content" id="tweet-preview-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-footer">
+        <button class="btn btn-secondary" id="cancel-tweet-btn">Cancel</button>
+        <button class="btn btn-twitter" id="submit-tweet-btn">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+          </svg>
+          <span>Post to X</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Custom JavaScript -->
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
